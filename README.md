@@ -1,227 +1,129 @@
-# AntiqueChain – Traçabilité des Antiquités sur Blockchain Ethereum
+![AntiqueChain banner](assets/banner.svg)
 
-AntiqueChain est une application décentralisée (DApp) pédagogique consacrée à la traçabilité des antiquités. Un expert autorisé enregistre un objet et son premier propriétaire dans un smart contract Ethereum ; les propriétaires peuvent ensuite transférer l'objet, le mettre en vente ou l'acheter. Les consultations et l'historique restent accessibles publiquement.
+# AntiqueChain
 
-Ethereum apporte ici un registre partagé et horodaté : les opérations confirmées sont enregistrées par le smart contract, sans dépendre d'une base de données applicative centrale. AntiqueChain ne constitue toutefois ni une expertise professionnelle ni une preuve autonome de l'authenticité physique d'un objet.
+**An educational Ethereum DApp for recording antiquities and their declared ownership history.**
 
-## Problématique
+![Solidity](https://img.shields.io/badge/Smart_contract-Solidity-363636?logo=solidity) ![Ethereum](https://img.shields.io/badge/Network-Ethereum-3C3C3D?logo=ethereum) ![Hardhat](https://img.shields.io/badge/Development-Hardhat-EAB308) ![Ethers.js](https://img.shields.io/badge/Web3-Ethers.js-3266CC) ![Vite](https://img.shields.io/badge/Frontend-Vite-646CFF?logo=vite&logoColor=white)
 
-La provenance d'une antiquité peut être difficile à vérifier : documents dispersés, historique de propriétaires incomplet et registres centralisés administrés par des acteurs différents. Cette fragmentation complique la consultation et la transmission d'une chronologie fiable. Le projet explore l'apport d'un registre Ethereum transparent pour conserver la certification initiale et les changements de propriété déclarés.
+[Live demo](https://aym3ngharbi.github.io/AntiqueChain-DApp/) · [Architecture](#architecture) · [Local setup](#local-development) · [Tests](#tests) · [Limitations](#security-and-limitations)
 
-## Solution proposée
+## Overview
 
-AntiqueChain repose sur un smart contract Solidity et une interface web :
+AntiqueChain explores how a shared Ethereum registry can record an expert's initial certification and subsequent ownership changes. Visitors can browse the registry; an expert and object owners use an Ethereum wallet to submit authorized actions. The interface is in French.
 
-- l'**expert**, défini lors du déploiement, est le seul compte autorisé à certifier un objet et à lui attribuer un premier propriétaire ;
-- le **propriétaire** peut transférer son objet, le mettre en vente ou retirer une annonce ;
-- l'**acheteur** peut acquérir un objet en vente en envoyant exactement le prix demandé ;
-- tout **visiteur** peut consulter les objets et leur historique sans connecter MetaMask.
+The registry records **claims about objects**. It cannot independently verify their physical authenticity or provenance.
 
-La blockchain garantit l'exécution des règles codées et la persistance des opérations confirmées. Elle ne vérifie pas l'objet matériel : la qualité de la certification initiale reste sous la responsabilité de l'expert.
+## Key features
 
-## Fonctionnalités principales
+- **Expert registration:** the deployer is the sole expert and can register an object with its first owner and descriptive fields.
+- **Ownership management:** the current owner can transfer an object, list it for a positive price or withdraw a listing.
+- **Purchase and history:** a buyer sends the exact listed amount; the contract updates ownership, pays the seller and records the sale. Certification, transfers and sales appear in the object history.
+- **Public browsing:** read the catalogue and object details without connecting a wallet when the configured RPC is available.
+- **Wallet actions:** MetaMask signs state-changing transactions on the selected supported network.
 
-- **Certification des antiquités** — création d'une fiche par l'expert avec nom, provenance, époque, description, image/source et premier propriétaire.
-- **Gestion des propriétaires** — conservation de l'adresse du propriétaire courant pour chaque objet.
-- **Contrôle d'accès** — certification réservée à l'expert et actions de gestion réservées au propriétaire courant.
-- **Transfert de propriété** — transfert direct vers une adresse Ethereum valide et différente du propriétaire.
-- **Mise en vente** — publication d'un prix strictement positif et retrait de l'annonce par le propriétaire.
-- **Achat** — paiement du prix exact, versement au vendeur et attribution de l'objet à l'acheteur.
-- **Consultation publique** — liste et détail des objets accessibles en lecture seule.
-- **Historique des opérations** — enregistrement de la certification, des transferts et des ventes.
-- **Intégration MetaMask** — sélection du réseau, connexion du compte et signature des transactions.
+## Application views
 
-## Architecture technique
+The following captures come from a local Hardhat network populated with demonstration data and test accounts. Object images are from The Metropolitan Museum of Art's Open Access collection.
+
+![Local catalogue](assets/screenshots/collection.png)
+
+*Catalogue with six demonstration records and local test-account addresses.*
+
+![Local object detail and history](assets/screenshots/object-detail.png)
+
+*An object detail with its certification and transfer history on the local chain.*
+
+[Homepage](assets/screenshots/overview.png) · [Mobile layout](assets/screenshots/mobile.png)
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    U[Utilisateur] --> W[Interface web Vite]
-    W --> E[Ethers.js]
-    E --> M[MetaMask<br/>signature des transactions]
-    E --> R[RPC Ethereum<br/>lectures publiques]
-    M --> R
-    R --> S[Smart contract Solidity]
-    S --> B[(Ethereum / Sepolia<br/>ou Hardhat Local)]
+    U[Visitor or owner] --> F[Vite frontend]
+    F --> E[Ethers.js]
+    E -->|Read calls| R[Ethereum RPC]
+    E -->|Transaction request| W[Browser wallet]
+    W -->|Signed transaction| N[Hardhat Local or Sepolia]
+    R --> N
+    N --> C[Solidity registry]
+    F -. Optional image upload in local development .-> I[Local upload service]
+    I -. Pinning request .-> P[Pinata / IPFS]
 ```
 
-L'interface affiche les données et prépare les appels. Ethers.js encode les appels à partir de l'ABI. MetaMask signe les transactions qui modifient l'état, tandis qu'un fournisseur RPC permet les lectures publiques. Le smart contract applique les droits et met à jour le registre sur le réseau sélectionné.
+The contract stores object fields, image and source URLs, owner addresses, prices and history **on-chain**. The images themselves remain at external URLs or IPFS gateways. The optional Pinata upload service runs separately on the developer's machine; GitHub Pages hosts the static frontend only and does not host this service.
 
-## Technologies utilisées
+## Smart contract
 
-| Technologie | Rôle dans le projet |
-| --- | --- |
-| Ethereum | Registre distribué et exécution des transactions |
-| Solidity | Langage du smart contract `RegistreAntiquites` |
-| Smart contract | Règles de certification, propriété, vente et historique |
-| Hardhat | Compilation, réseau local, déploiement et tests |
-| Ethereum Sepolia | Réseau public de test utilisé par la démonstration |
-| Ethers.js | Appels en lecture, transactions et conversion des valeurs ETH |
-| MetaMask | Gestion du compte, sélection du réseau et signature |
-| JavaScript | Scripts Hardhat et logique du frontend |
-| HTML / CSS | Structure et présentation de l'interface |
-| Vite | Serveur de développement et build statique |
-| Web3 | Modèle d'interaction entre navigateur, wallet, RPC et blockchain |
-| ABI | Description des fonctions et événements du contrat pour Ethers.js |
-| RPC | Accès à Hardhat Local ou à Sepolia |
+The deployment account becomes the expert. Registration checks the name and first owner; owner-only actions validate the caller and object ID. Purchases require an active listing and exact payment. State is updated before the seller payment call; a failed payment reverts the transaction. Events accompany registration, transfers, listings, withdrawals and sales.
 
-## Structure du projet
+## Technology stack
+
+Solidity **0.8.20**, Hardhat **2.30.0**, Ethers.js **6.17.0**, Vite **5.4.21**, JavaScript, HTML and CSS. The package versions are from the lockfile; the local checks below used Node.js **22.23.5**. GitHub Pages builds with Node.js 20.
+
+## Local development
+
+Use a local-only test environment. Never import a Hardhat test account into a wallet used for real funds: its keys are publicly known.
+
+1. Install dependencies and validate the project:
+
+   ```bash
+   npm ci
+   npm run compile
+   npm test
+   npm run build
+   ```
+
+2. Start a local chain in one terminal:
+
+   ```bash
+   npm run node
+   ```
+
+3. In another terminal, deploy and populate a **fresh local** registry:
+
+   ```bash
+   npm run deploy
+   npm run seed
+   ```
+
+   The deploy script updates the local-chain address in `frontend/src/deployments.json`; review that generated change before committing. The seed script requires chain ID `31337` and an empty local registry.
+
+4. In a third terminal, run `npm run dev` and open the URL printed by Vite. Browsing uses the local RPC. To sign transactions, connect a wallet configured for `http://127.0.0.1:8545`, chain ID `31337`, using **only a disposable Hardhat test account**.
+
+No `.env` is required for the local flow. `.env.example` documents optional Sepolia and Pinata settings; keep real secrets outside Git and out of `VITE_` variables, which are embedded in frontend builds. The optional IPFS upload requires a locally configured Pinata service and was not exercised in these checks.
+
+## Tests
+
+`npm test` runs **12 local Hardhat tests** covering expert and owner permissions, registration validation, invalid IDs, transfers, listings, purchases, state changes and emitted events. `npm run build` compiles the frontend. The local checks used synthetic data; no coverage percentage or professional security audit is claimed.
+
+## Networks and deployment
+
+The [GitHub Pages interface](https://aym3ngharbi.github.io/AntiqueChain-DApp/) is a static build configured for read-only Sepolia access without a wallet. Its availability depends on Pages and the public RPC; wallet transactions require a compatible wallet and network. The configured Sepolia contract was reachable by a read-only check, but that does not guarantee future availability or independently validate every feature.
+
+The GitHub Actions workflow builds and deploys the frontend on pushes to `master` or manual dispatch. It does not deploy the smart contract. Local deployment and the historical Sepolia deployment are separate; this update did not send public-network transactions.
+
+## Security and limitations
+
+- On-chain text, addresses and transaction history are public. Do not store personal or sensitive information in the registry.
+- The expert is fixed at deployment; there is no expert recovery or governance mechanism. Duplicate physical objects are not detected.
+- The full catalogue is returned in one call, and on-chain strings and growing history have gas and scalability costs. External images and links can become unavailable.
+- A seller contract that rejects payment can prevent a purchase. This prototype has not undergone a professional security audit.
+- The optional upload service has no application-level authentication or rate limiting; keep it local and do not expose it publicly.
+- Dependency advisories require review before any deployment; use the project for isolated educational work rather than production. A local `npm audit` on 10 December 2026 reported 51 advisories in the full dependency tree, including eight high and no critical; `npm audit --omit=dev` reported none. Audit results can change and do not establish the security of the built application.
+
+## Repository structure
 
 ```text
-AntiqueChain-DApp/
-├── .github/workflows/deploy-pages.yml  # build et déploiement GitHub Pages
-├── contracts/RegistreAntiquites.sol    # smart contract principal
-├── data/objets.json                     # jeu de données de démonstration
-├── frontend/
-│   ├── public/images/                   # images locales et visuel de remplacement
-│   ├── src/
-│   │   ├── contract-info.json           # ABI générée et déploiement local historique
-│   │   ├── contract.js                  # réseaux, providers et contrats Ethers.js
-│   │   ├── deployments.json             # adresses et RPC par chain ID
-│   │   ├── main.js                      # logique de l'interface
-│   │   └── style.css                    # styles
-│   ├── index.html
-│   └── vite.config.js
-├── scripts/
-│   ├── deploy.js                        # déploiement contrôlé local/Sepolia
-│   ├── seed.js                          # données du réseau local
-│   ├── seed-sepolia.js                  # seed Sepolia protégé par confirmation
-│   └── ipfs-upload-server.js            # passerelle locale facultative vers Pinata
-├── test/RegistreAntiquites.test.js      # tests Hardhat
-├── .env.example                         # modèle sans secret
-├── hardhat.config.js
-└── package.json
+contracts/         Solidity registry
+frontend/          Vite interface, ABI, network configuration and demo images
+scripts/           Local deployment, seed and optional integration scripts
+data/              Demonstration records
+test/              Hardhat contract tests
+assets/            Portfolio banner and local screenshots
+PRESENTATION.md    French academic presentation notes
 ```
 
-Les sorties générées (`artifacts/`, `cache/`, `frontend/dist/`), les dépendances et les fichiers `.env` locaux sont volontairement exclus de Git.
+## Acknowledgements
 
-## Installation et configuration locale
-
-### Prérequis
-
-- Node.js 18 ou version ultérieure (Node.js 20 recommandé)
-- npm
-- MetaMask pour signer les transactions
-- Git
-
-### 1. Cloner et installer
-
-```bash
-git clone https://github.com/Aym3nGharbi/AntiqueChain-DApp.git
-cd AntiqueChain-DApp
-npm ci
-```
-
-### 2. Configurer l'environnement
-
-PowerShell :
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Le fonctionnement Hardhat Local ne nécessite aucun secret. Les variables Sepolia et Pinata sont facultatives et doivent rester uniquement dans `.env`, qui est ignoré par Git.
-
-### 3. Démarrer Hardhat Local
-
-Dans un premier terminal :
-
-```bash
-npm run node
-```
-
-### 4. Déployer et préparer les données locales
-
-Dans un deuxième terminal :
-
-```bash
-npm run deploy
-npm run seed
-```
-
-Le déploiement local met à jour l'adresse `31337` dans `frontend/src/deployments.json`.
-
-### 5. Configurer MetaMask
-
-Ajoutez le réseau **Hardhat Local** avec :
-
-- URL RPC : `http://127.0.0.1:8545`
-- Chain ID : `31337`
-- Symbole : `ETH`
-
-Importez uniquement un compte de test affiché par Hardhat. Ces comptes et leurs clés sont publics, déterministes et ne doivent jamais détenir de vrais fonds. Le compte 0 est l'expert du déploiement local ; les comptes suivants peuvent jouer les propriétaires et acheteurs.
-
-### 6. Démarrer le frontend
-
-Dans un troisième terminal :
-
-```bash
-npm run dev
-```
-
-Ouvrez l'URL indiquée par Vite. La lecture du registre fonctionne sans wallet ; MetaMask n'est demandé que pour les transactions.
-
-## Tests et validation
-
-```bash
-npm test
-npm run build
-```
-
-La suite Hardhat couvre six scénarios : autorité de l'expert, certification et historique initial, refus des actions d'un non-propriétaire, transfert avec historique, vente avec paiement et lectures publiques. Le build Vite génère le site statique dans `frontend/dist/`.
-
-## Déploiement Ethereum Sepolia
-
-Le contrat de démonstration est déjà déployé sur Sepolia :
-
-- **Adresse :** [`0x3E8A4EBD9a01A1FE948d3ff74e1aD3C0305dD295`](https://sepolia.etherscan.io/address/0x3E8A4EBD9a01A1FE948d3ff74e1aD3C0305dD295)
-- **Chain ID :** `11155111`
-
-Sepolia est un réseau public de test Ethereum. Son jeton SepoliaETH sert uniquement au paiement du gas de test et n'est pas de l'ETH de production. Aucun redéploiement n'est nécessaire pour utiliser cette démonstration.
-
-Les scripts `deploy:sepolia` et `seed:sepolia` restent disponibles pour la maintenance, mais ils exigent des variables locales et une confirmation explicite. Ils ne sont jamais exécutés par le workflow GitHub Pages.
-
-## Démonstration en ligne
-
-URL prévue : **https://aym3ngharbi.github.io/AntiqueChain-DApp/**
-
-Le workflow `.github/workflows/deploy-pages.yml` construit le frontend à chaque push sur `master` et publie `frontend/dist/`. Le build de production utilise le chemin de base `/AntiqueChain-DApp/` et lit par défaut le contrat Sepolia via un RPC public ; la consultation peut donc fonctionner sans MetaMask. La disponibilité de l'URL dépend de l'activation réussie de GitHub Pages dans le dépôt.
-
-Le téléversement IPFS est un service local facultatif et n'est pas hébergé par GitHub Pages. Aucune clé Pinata, clé privée Ethereum ou autre information secrète n'est intégrée au frontend.
-
-## Scénario de démonstration
-
-1. **Expert** — connecte le compte autorisé et renseigne la fiche d'une antiquité.
-2. **Certification** — le contrat crée l'objet, associe l'expert et ajoute l'événement initial.
-3. **Alice propriétaire** — l'adresse d'Alice devient le premier propriétaire enregistré.
-4. **Mise en vente** — Alice fixe un prix strictement positif.
-5. **Achat par Bob** — Bob envoie exactement le prix demandé et signe la transaction.
-6. **Mise à jour** — le contrat verse le vendeur, retire l'annonce et attribue l'objet à Bob.
-7. **Historique** — la certification et la vente restent consultables dans la chronologie de l'objet.
-
-## Captures d'écran
-
-Aucune capture d'écran de l'interface n'est actuellement versionnée. Les images présentes dans `frontend/public/images/` illustrent les objets de démonstration et ne sont pas des captures de l'application.
-
-## Sécurité et contrôle d'accès
-
-- `onlyExpert` réserve l'enregistrement d'un objet au compte ayant déployé le contrat.
-- `onlyProprietaire` vérifie l'existence de l'objet et le propriétaire appelant.
-- des conditions `require` contrôlent notamment le nom, les adresses, le prix, l'état de vente et le montant reçu ;
-- les transactions d'écriture sont signées par MetaMask ;
-- l'état de l'achat est mis à jour avant le paiement du vendeur ;
-- la certification, les transferts et les ventes enrichissent l'historique de l'objet.
-
-Ce prototype n'a pas fait l'objet d'un audit de sécurité professionnel. Les fichiers locaux contenant des secrets sont exclus du dépôt ; `.env.example` ne contient que des exemples non sensibles.
-
-## Limites et perspectives
-
-- La vérification physique de l'authenticité reste hors chaîne et dépend de l'expert.
-- Le contrat ne détecte pas automatiquement deux certifications du même objet physique.
-- Une couverture de tests plus large, une revue de sécurité et un audit seraient nécessaires avant tout usage réel.
-- Le serveur Pinata/IPFS est facultatif et local ; un stockage décentralisé durable et supervisé reste à industrialiser.
-- Une gouvernance multi-experts et des preuves documentaires hachées pourraient compléter le prototype.
-
-## Auteurs
-
-- Aymen Gharbi
-- Safa Marzouk
+Academic project by Aymen Gharbi and Safa Marzouk. The six demonstration images match The Metropolitan Museum of Art's [Open Access collection API](https://metmuseum.github.io/); the museum identifies these objects as public domain. Metadata includes the relevant museum source links. No project-wide license is asserted here.

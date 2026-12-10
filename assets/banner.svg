@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+<title id="title">AntiqueChain</title><desc id="desc">A heritage object and linked blocks represent a digital antiquities registry.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#061321"/><stop offset="1" stop-color="#102c41"/></linearGradient></defs>
+<rect width="1200" height="320" rx="18" fill="url(#bg)"/><path d="M0 300h1200" stroke="#24cbd2" stroke-width="3"/>
+<text x="55" y="68" fill="#58dce0" font-family="Arial,sans-serif" font-size="15" letter-spacing="3">BUILD. BREAK. DEFEND. IMPROVE.</text>
+<text x="55" y="153" fill="#f3f9ff" font-family="Arial,sans-serif" font-size="56" font-weight="700">AntiqueChain</text>
+<text x="55" y="208" fill="#bed0dc" font-family="Arial,sans-serif" font-size="23">Blockchain-Based Antiquities Registry · Ethereum DApp</text>
+<g fill="none" stroke="#42cbd5" stroke-width="2.5"><path d="M822 81h100m-89 0c0 29 16 33 16 57s-16 29-16 56h78c0-27-16-32-16-56s16-28 16-57"/><path d="M841 105h62m-58 65h54" stroke="#60e0ae"/><rect x="764" y="217" width="52" height="46" rx="7"/><rect x="849" y="217" width="52" height="46" rx="7"/><rect x="934" y="217" width="52" height="46" rx="7"/><path d="M816 240h33m52 0h33"/><circle cx="790" cy="240" r="5" fill="#60e0ae"/><circle cx="875" cy="240" r="5" fill="#60e0ae"/><circle cx="960" cy="240" r="5" fill="#60e0ae"/></g>
+</svg>

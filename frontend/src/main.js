@@ -5,14 +5,29 @@ import { readContract, walletContract, switchNetwork, setActiveChain, activeNetw
 let registre, account = "", expert = "", selectedImage;
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value).replace(/[&<>\"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[char]));
+// Display only ordinary web links from untrusted on-chain metadata.
+const safeWebUrl = value => {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch { return ""; }
+};
 const toast = message => { const node = $("#toast"); node.textContent = message; node.classList.add("show"); setTimeout(() => node.classList.remove("show"), 4500); };
-const metLocalImages = { 1: 468468, 2: 468469, 3: 468472, 4: 468471, 5: 468470, 6: 468467 };
+const metLocalImages = new Map(Object.entries({
+  "https://images.metmuseum.org/CRDImages/md/web-large/DP-25590-001.jpg": 468468,
+  "https://images.metmuseum.org/CRDImages/md/web-large/DP-25591-001.jpg": 468469,
+  "https://images.metmuseum.org/CRDImages/md/web-large/DP-25594-002.jpg": 468472,
+  "https://images.metmuseum.org/CRDImages/md/web-large/DP-25593-001.jpg": 468471,
+  "https://images.metmuseum.org/CRDImages/md/web-large/DP-25592-001.jpg": 468470,
+  "https://images.metmuseum.org/CRDImages/md/web-large/sf55-135-10s1.jpg": 468467
+}));
 const assetUrl = path => `${import.meta.env.BASE_URL}${path}`;
 const fallbackImage = assetUrl("images/placeholder.svg");
 
 function imageMarkup(obj, className = "") {
-  if (!obj.imageUrl && !metLocalImages[Number(obj.id)]) return `<div class="noimage ${className}" role="img" aria-label="Image non fournie">AntiqueChain<br/><small>Image non fournie</small></div>`;
-  const local = metLocalImages[Number(obj.id)] ? assetUrl(`images/${metLocalImages[Number(obj.id)]}.jpg`) : imageUrl(obj.imageUrl);
+  if (!obj.imageUrl) return `<div class="noimage ${className}" role="img" aria-label="Image non fournie">AntiqueChain<br/><small>Image non fournie</small></div>`;
+  const localImageId = metLocalImages.get(obj.imageUrl);
+  const local = localImageId ? assetUrl(`images/${localImageId}.jpg`) : imageUrl(obj.imageUrl);
   const remote = imageUrl(obj.imageUrl);
   return `<img class="${className}" src="${esc(local)}" data-fallback="${esc(remote)}" data-placeholder="${fallbackImage}" alt="${esc(obj.nom)}"/>`;
 }
@@ -41,7 +56,7 @@ async function show(id) {
     location.hash = `#/objet/${id}`;
     const isOwner = account && o.proprietaire.toLowerCase() === account.toLowerCase();
     const canBuy = account && o.enVente && !isOwner;
-    $("#detail").innerHTML = `<div class="detailhead">${imageMarkup(o)}<div><small>REGISTRE N°${o.id}</small><h2>${esc(o.nom)}</h2><p>${esc(o.origine)} · ${esc(o.epoque)}</p><p>${esc(o.description)}</p><a href="${esc(o.sourceUrl)}" target="_blank">Voir la fiche officielle du Met ↗</a></div></div><hr/><p><b>Propriétaire</b> ${short(o.proprietaire)} · <b>Certifié par</b> ${short(o.certifiePar)}</p>${o.enVente ? `<p class="sale">En vente : ${eth(o.prix)} ETH</p>` : ""}${isOwner ? ownerActions(o) : canBuy ? `<button class="buy" data-id="${o.id}" data-price="${o.prix}">Acheter (${eth(o.prix)} ETH)</button>` : ""}<h3>Historique infalsifiable</h3><ol class="timeline">${history.map(x => `<li><b>${x.typeEvenement}</b><br/><span>${short(x.de)} → ${short(x.vers)}${x.prix > 0n ? ` · ${eth(x.prix)} ETH` : ""}</span><br/><small>${new Date(Number(x.date) * 1000).toLocaleString("fr-FR")}</small></li>`).join("")}</ol><p class="credit">Source : The Metropolitan Museum of Art, Open Access (domaine public). Legs d’Ada Small Moore, 1955.</p>`;
+    $("#detail").innerHTML = `<div class="detailhead">${imageMarkup(o)}<div><small>REGISTRE N°${o.id}</small><h2>${esc(o.nom)}</h2><p>${esc(o.origine)} · ${esc(o.epoque)}</p><p>${esc(o.description)}</p>${safeWebUrl(o.sourceUrl) ? `<a href="${esc(safeWebUrl(o.sourceUrl))}" target="_blank" rel="noopener noreferrer">Voir la source ↗</a>` : ""}</div></div><hr/><p><b>Propriétaire</b> ${short(o.proprietaire)} · <b>Certifié par</b> ${short(o.certifiePar)}</p>${o.enVente ? `<p class="sale">En vente : ${eth(o.prix)} ETH</p>` : ""}${isOwner ? ownerActions(o) : canBuy ? `<button class="buy" data-id="${o.id}" data-price="${o.prix}">Acheter (${eth(o.prix)} ETH)</button>` : ""}<h3>Historique du registre</h3><ol class="timeline">${history.map(x => `<li><b>${x.typeEvenement}</b><br/><span>${short(x.de)} → ${short(x.vers)}${x.prix > 0n ? ` · ${eth(x.prix)} ETH` : ""}</span><br/><small>${new Date(Number(x.date) * 1000).toLocaleString("fr-FR")}</small></li>`).join("")}</ol>${metLocalImages.has(o.imageUrl) ? `<p class="credit">Source : The Metropolitan Museum of Art, Open Access (domaine public). Legs d’Ada Small Moore, 1955.</p>` : ""}`;
     $("#modal").showModal();
   } catch (error) { toast(error.message); }
 }
